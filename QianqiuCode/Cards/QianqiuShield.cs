@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 namespace MoeNegiMod.Qianqiu.Cards;
 
 /// <summary>
-/// 盾化（无色 Token）：0 能量 + 1 法力，获得 7 点格挡。
+/// 盾化（无色 Token）：0 能量 + 1 法力，获得 8 点格挡。
 /// 不进入奖励/商店，只能通过变形、遗物、产牌效果获得。
 /// </summary>
 public class QianqiuShield() : QianqiuCard(0,
@@ -23,7 +23,10 @@ public class QianqiuShield() : QianqiuCard(0,
     // 法力费用 1
     public override int CanonicalStarCost => 1;
 
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(7, ValueProp.Move)];
+    // 黑爪牌：消耗
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new BlockVar(8, ValueProp.Move)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -32,6 +35,6 @@ public class QianqiuShield() : QianqiuCard(0,
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Block.UpgradeValueBy(2m); // 7 → 9
+        DynamicVars.Block.UpgradeValueBy(3m); // 8 → 11
     }
 }

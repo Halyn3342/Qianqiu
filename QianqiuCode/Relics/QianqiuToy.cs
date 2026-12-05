@@ -13,7 +13,7 @@ namespace MoeNegiMod.Qianqiu.Relics;
 
 /// <summary>
 /// 血灵花（初始遗物）：每回合获得 1 点法力；战斗开始时恢复法力至上限（最后生效）；
-/// 每 5 场战斗胜利获得 2 点生命值上限。
+/// 每 3 场战斗胜利获得 2 点生命值上限。
 /// 每回合使用 Early 时机：先重置上一回合遗留的超限法力，再回蓝。
 /// </summary>
 public class QianqiuToy : QianqiuRelics
@@ -25,7 +25,7 @@ public class QianqiuToy : QianqiuRelics
     public override bool ShowCounter => true;
 
     /// <summary>距离下一次生命上限提升还差的战斗胜利场数。</summary>
-    public override int DisplayAmount => 5 - (Victories % 5);
+    public override int DisplayAmount => 3 - (Victories % 3);
 
     [SavedProperty]
     public int Victories
@@ -65,7 +65,7 @@ public class QianqiuToy : QianqiuRelics
     public override async Task AfterCombatVictory(CombatRoom room)
     {
         Victories++;
-        if (Victories % 5 == 0)
+        if (Victories % 3 == 0)
         {
             Flash();
             await CreatureCmd.GainMaxHp(Owner.Creature, 2);

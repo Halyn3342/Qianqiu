@@ -15,14 +15,14 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace MoeNegiMod.Qianqiu.Cards;
 
-/// <summary>灵光（罕见攻击）：0 能量 + 1 法力，造成 4 点伤害；本回合你每打出 1 张牌，此牌伤害 +1（升级后 +2）。</summary>
+/// <summary>灵光（罕见攻击）：0 能量 + 1 法力，造成 8 点伤害；本回合你每打出 1 张牌，此牌伤害 +1（升级后 +2）。</summary>
 public class QianqiuGlint() : QianqiuCard(0,
     CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
     public override int CanonicalStarCost => 1;
     protected override HashSet<CardTag> CanonicalTags => [CardTag.Strike];
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new CalculationBaseVar(4m),
+        new CalculationBaseVar(8m),
         new ExtraDamageVar(1m),
         new CalculatedDamageVar(ValueProp.Move)
             .WithMultiplier((CardModel card, Creature? _) =>

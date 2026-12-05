@@ -1,3 +1,5 @@
+using MegaCrit.Sts2.Core.Combat;
+using MegaCrit.Sts2.Core.Combat.History.Entries;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Cards;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
@@ -5,34 +7,39 @@ using MegaCrit.Sts2.Core.Localization.DynamicVars;
 using MegaCrit.Sts2.Core.Models;
 using MegaCrit.Sts2.Core.Nodes.Combat;
 using MegaCrit.Sts2.Core.ValueProps;
+using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 
 namespace MoeNegiMod.Qianqiu.Cards;
 
 /// <summary>
-/// 回流：1 费技能。获得 4 点格挡、3 点法力、抽 1 张牌（升级后抽 2 张）。
-/// 法力可以超过上限（3/3 之外的部分在下回合开始时被移除，见 QianqiuToy）。
+/// 回流：0 能量 + 2 法力。上回合每获得过或消耗过 1 点法力，获得 5 点格挡（一次）。
+/// 升级后改为每 1 点法力获得 7 点格挡。
 /// </summary>
-public class QianqiuBackflow() : QianqiuCard(1,
+public class QianqiuBackflow() : QianqiuCard(0,
     CardType.Skill, CardRarity.Uncommon,
     TargetType.Self)
 {
+    // 法力费用 2
+    public override int CanonicalStarCost => 2;
+
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new BlockVar(4, ValueProp.Move),
-        new StarsVar(3),
-        new CardsVar(1)
+        new StarsVar(1),
+        new DynamicVar("PerMana", 5m)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
-        await PlayerCmd.GainStars(DynamicVars.Stars.BaseValue, Owner);
-        await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
+        // 上回合获得过 + 消耗过的法力总数（各取绝对值累加）
+        int starsMovedLastTurn = CombatManager.Instance.History.Entries
+            .OfType<StarsModifiedEntry>()
+            .Where(e => e.Amount != 0 && e.Actor == Owner.Creature && e.HappenedLastPlayerTurn(Owner))
+            .Sum(e => Math.Abs(e.Amount));
+        int block = starsMovedLastTurn * (int)DynamicVars["PerMana"].BaseValue;
+        await CreatureCmd.GainBlock(Owner.Creature, block, ValueProp.Move, cardPlay, false);
     }
 
-    protected override void OnUpgrade()
-    {
-        DynamicVars.Cards.UpgradeValueBy(1m); // 抽 1 → 抽 2
-    }
+    protected override void OnUpgrade() => DynamicVars["PerMana"].UpgradeValueBy(2m); // 5 → 7
 }

@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 namespace MoeNegiMod.Qianqiu.Cards;
 
 /// <summary>
-/// 刺击（无色 Token）：0 能量 + 1 法力，造成 8 点伤害。
+/// 刺击（无色 Token）：0 能量 + 1 法力，造成 9 点伤害。
 /// 不进入奖励/商店，只能通过变形、遗物、产牌效果获得。
 /// </summary>
 public class QianqiuStab() : QianqiuCard(0,
@@ -23,8 +23,11 @@ public class QianqiuStab() : QianqiuCard(0,
     // 法力费用 1
     public override int CanonicalStarCost => 1;
 
+    // 黑爪牌：消耗
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+
     protected override HashSet<CardTag> CanonicalTags => [CardTag.Strike];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(8, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(9, ValueProp.Move)];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -33,6 +36,6 @@ public class QianqiuStab() : QianqiuCard(0,
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Damage.UpgradeValueBy(2m); // 8 → 10
+        DynamicVars.Damage.UpgradeValueBy(3m); // 9 → 12
     }
 }

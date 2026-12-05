@@ -12,19 +12,25 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace MoeNegiMod.Qianqiu.Cards;
 
-/// <summary>连击（罕见攻击）：1 费，造成 5 点伤害 2 次（升级 3 次）。</summary>
+/// <summary>连击（罕见攻击）：1 费，造成 6 点伤害 2 次（升级 3 次）。</summary>
 public class QianqiuComboStrike() : QianqiuCard(1,
     CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
     protected override HashSet<CardTag> CanonicalTags => [CardTag.Strike];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(5, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [
+        new DamageVar(6, ValueProp.Move),
+        new RepeatVar(2)
+    ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         ArgumentNullException.ThrowIfNull(cardPlay.Target, "cardPlay.Target");
-        int hits = IsUpgraded ? 3 : 2;
-        await DamageCmd.Attack(DynamicVars.Damage.BaseValue).WithHitCount(hits).FromCard(this, cardPlay).Targeting(cardPlay.Target).Execute(choiceContext);
+        await DamageCmd.Attack(DynamicVars.Damage.BaseValue)
+            .WithHitCount(DynamicVars.Repeat.IntValue)
+            .FromCard(this, cardPlay)
+            .Targeting(cardPlay.Target)
+            .Execute(choiceContext);
     }
 
-    protected override void OnUpgrade() { }
+    protected override void OnUpgrade() => DynamicVars.Repeat.UpgradeValueBy(1m); // 2 次 → 3 次
 }

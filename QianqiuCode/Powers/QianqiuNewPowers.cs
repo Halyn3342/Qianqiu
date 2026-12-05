@@ -19,28 +19,6 @@ using MoeNegiMod.Qianqiu.Cards;
 
 namespace MoeNegiMod.Qianqiu.Powers;
 
-/// <summary>共鸣（能力）：每回合开始时获得 1 点法力，随机给予 1 名敌人 1 层看穿。</summary>
-public sealed class QianqiuResonancePower : QianqiuPower
-{
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Counter;
-
-    public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
-    {
-        if (side != Owner.Side)
-        {
-            return;
-        }
-        await PlayerCmd.GainStars(1, Owner.Player);
-        var enemies = combatState.HittableEnemies;
-        if (enemies != null && enemies.Count > 0)
-        {
-            Creature target = Owner.Player.PlayerRng.Transformations.NextItem(enemies);
-            await PowerCmd.Apply<QianqiuPiercePower>(new ThrowingPlayerChoiceContext(), target, 1, Owner, null);
-        }
-    }
-}
-
 /// <summary>定义（能力）：你每回合打出的前 N(Amount) 张牌获得黑爪附魔。</summary>
 public sealed class QianqiuDefinitionPower : QianqiuPower
 {
@@ -69,7 +47,7 @@ public sealed class QianqiuDefinitionPower : QianqiuPower
     }
 }
 
-/// <summary>脉动（能力）：每回合结束时恢复自身最大生命值 5%。</summary>
+/// <summary>脉动（能力）：每回合结束时恢复自身最大生命值 Amount%（卡打出时施加 5，升级施加 8）。</summary>
 public sealed class QianqiuPulsePower : QianqiuPower
 {
     public override PowerType Type => PowerType.Buff;
@@ -81,25 +59,8 @@ public sealed class QianqiuPulsePower : QianqiuPower
         {
             return;
         }
-        int heal = (int)Math.Floor(Owner.MaxHp * 0.05m);
+        int heal = (int)Math.Floor(Owner.MaxHp * Amount / 100m);
         await CreatureCmd.Heal(Owner, heal, false);
-    }
-}
-
-/// <summary>感知（能力）：每回合开始时对所有敌人施加 2 层看穿，获得 2 点格挡。</summary>
-public sealed class QianqiuPerceptionPower : QianqiuPower
-{
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Counter;
-
-    public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
-    {
-        if (side != Owner.Side)
-        {
-            return;
-        }
-        await PowerCmd.Apply<QianqiuPiercePower>(new ThrowingPlayerChoiceContext(), combatState.HittableEnemies, 2, Owner, null);
-        await CreatureCmd.GainBlock(Owner, 2, ValueProp.Move, null, false);
     }
 }
 
@@ -149,7 +110,7 @@ public sealed class QianqiuMasteryPower : QianqiuPower
     }
 }
 
-/// <summary>连招（能力）：每回合第 1 张黑爪牌打出后，加入 Amount 张 0 费随机黑爪牌到手牌。</summary>
+/// <summary>连招（能力）：每回合你打出的第 1 张黑爪牌打出后，加入 Amount 张 0 费随机黑爪牌到手牌（多人模式下只限自己打出的黑爪牌触发）。</summary>
 public sealed class QianqiuComboPower : QianqiuPower
 {
     private bool _triggeredThisTurn;
@@ -159,13 +120,21 @@ public sealed class QianqiuComboPower : QianqiuPower
 
     public override Task AfterPlayerTurnStartLate(PlayerChoiceContext choiceContext, Player player)
     {
-        _triggeredThisTurn = false;
+        // 只在自己回合开始时重置，避免多人模式下被其他玩家的回合干扰。
+        if (player == Owner.Player)
+        {
+            _triggeredThisTurn = false;
+        }
         return Task.CompletedTask;
     }
 
     public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
-        if (_triggeredThisTurn || cardPlay.IsAutoPlay || !QianqiuShadow.IsShadowTouched(cardPlay.Card, Owner))
+        // 只在自己打出的黑爪牌触发（多人模式下其他玩家打出黑爪牌不会误触发自己抽牌）。
+        // "每回合第 1 张"以自己回合为准。
+        if (_triggeredThisTurn || cardPlay.IsAutoPlay
+            || cardPlay.Card.Owner?.Creature != Owner
+            || !QianqiuShadow.IsShadowTouched(cardPlay.Card, Owner))
         {
             return;
         }
@@ -217,7 +186,8 @@ public sealed class QianqiuStrategyGuidePower : QianqiuPower
     }
 }
 
-/// <summary>洞悉弱点（能力）：每回合第 1 张攻击牌对拥有看穿的敌人造成 Amount 倍伤害。</summary>
+/// <summary>洞悉弱点（能力）：每回合第 1 张攻击牌对拥有看穿的敌人额外造成 Amount% 伤害（卡牌施加 50，升级 100）。
+/// 乘法乘区（ModifyDamageMultiplicative 返回 1 + Amount/100），作用于虚弱/易伤等加算加成之后。</summary>
 public sealed class QianqiuInsightWeaknessPower : QianqiuPower
 {
     private int _attacksThisTurn;
@@ -236,31 +206,20 @@ public sealed class QianqiuInsightWeaknessPower : QianqiuPower
         if (dealer == Owner && _attacksThisTurn == 0 && cardSource?.Type == CardType.Attack
             && target != null && target.HasPower<QianqiuPiercePower>())
         {
-            return Amount;
+            return 1m + Amount / 100m;
         }
         return 1m;
     }
 
     public override Task AfterAttack(PlayerChoiceContext choiceContext, AttackCommand command)
     {
+        // 只统计自己发起的攻击（多人模式下队友的攻击不应占用"每回合第一张"）
+        if (command.Attacker != Owner)
+        {
+            return Task.CompletedTask;
+        }
         _attacksThisTurn++;
         return Task.CompletedTask;
-    }
-}
-
-/// <summary>知己知彼（能力）：每当你给予看穿时，获得等量的格挡。</summary>
-public sealed class QianqiuKnowEnemyPower : QianqiuPower
-{
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Counter;
-
-    public override async Task AfterPowerAmountChanged(PlayerChoiceContext choiceContext, PowerModel power, decimal amount, Creature? applier, CardModel? cardSource)
-    {
-        if (power is QianqiuPiercePower && applier == Owner && amount > 0)
-        {
-            // Unpowered：绕过脆弱等"获得格挡减少"的效果，始终获得等量格挡。
-            await CreatureCmd.GainBlock(Owner, amount, ValueProp.Move | ValueProp.Unpowered, null, false);
-        }
     }
 }
 
@@ -269,6 +228,22 @@ public sealed class QianqiuBlackFormPower : QianqiuPower
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Single;
+
+    /// <summary>
+    /// 黑化形态下：所有攻击牌（黑爪附魔）动态获得"消耗"关键字（全局来源，随本能力存在而生效）。
+    /// 与静态黑爪牌 / Enchant 附魔路径的 Exhaust 保持一致的机制（消耗 + 法力代付）。
+    /// </summary>
+    public override bool TryModifyKeywordsInCombat(CardModel card, ISet<CardKeyword> keywords)
+    {
+        if (card.Type == CardType.Attack
+            && card.Owner?.Creature == Owner
+            && card.Pile?.Type is PileType.Hand or PileType.Play)
+        {
+            keywords.Add(CardKeyword.Exhaust);
+            return true;
+        }
+        return false;
+    }
 }
 
 /// <summary>黑化形态提供的法力上限加成（Amount = 加成值）。</summary>
@@ -278,22 +253,16 @@ public sealed class QianqiuMaxManaPower : QianqiuPower
     public override PowerStackType StackType => PowerStackType.Counter;
 }
 
-/// <summary>反击姿态：回合结束后，你受到攻击时对攻击者造成 Amount 点伤害（每段），下次我方回合开始时移除。</summary>
+/// <summary>反击姿态（临时荆棘标记）：卡牌打出时已施加等量荆棘（ThornsPower），本能力只负责在下次我方回合开始时移除等量荆棘层数（即"本回合的临时荆棘"）。</summary>
 public sealed class QianqiuCounterStancePower : QianqiuPower
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    public override async Task AfterDamageReceived(PlayerChoiceContext choiceContext, Creature target, DamageResult result, ValueProp props, Creature? dealer, CardModel? cardSource)
-    {
-        if (target == Owner && dealer != null && dealer.Side != Owner.Side && props.IsPoweredAttack() && result.TotalDamage > 0)
-        {
-            await CreatureCmd.Damage(choiceContext, dealer, Amount, ValueProp.Unblockable | ValueProp.Unpowered | ValueProp.Move, null, null);
-        }
-    }
-
     public override async Task AfterPlayerTurnStartLate(PlayerChoiceContext choiceContext, Player player)
     {
+        // 移除 Amount 层荆棘（临时荆棘到期）
+        await PowerCmd.Apply<ThornsPower>(choiceContext, Owner, -Amount, Owner, null);
         await PowerCmd.Remove(this);
     }
 }
@@ -350,45 +319,20 @@ public sealed class QianqiuNextCardCostDownPower : QianqiuPower
     }
 }
 
-/// <summary>灵敏黑爪：本回合内每打出一张黑爪牌获得 Amount 点格挡。</summary>
-public sealed class QianqiuAgileClawPower : QianqiuPower
-{
-    public override PowerType Type => PowerType.Buff;
-    public override PowerStackType StackType => PowerStackType.Counter;
-
-    public override async Task AfterCardPlayed(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-    {
-        if (cardPlay.Card.Owner?.Creature == Owner && QianqiuShadow.IsShadowTouched(cardPlay.Card, Owner))
-        {
-            await CreatureCmd.GainBlock(Owner, Amount, ValueProp.Move, null, false);
-        }
-    }
-
-    public override async Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
-    {
-        if (side == Owner.Side)
-        {
-            await PowerCmd.Remove(this);
-        }
-    }
-}
-
-/// <summary>赋能：本回合内下一张黑爪牌造成伤害 +Amount（一次性）。</summary>
+/// <summary>赋能：本回合你的黑爪牌每段攻击伤害 +Amount；你的回合结束时移除。</summary>
 public sealed class QianqiuEmpowerPower : QianqiuPower
 {
-    private bool _consumed;
-
     public override PowerType Type => PowerType.Buff;
+
     public override PowerStackType StackType => PowerStackType.Counter;
 
     public override decimal ModifyDamageAdditive(Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
     {
-        if (!_consumed && cardSource != null && QianqiuShadow.IsShadowTouched(cardSource, Owner))
+        if (base.Owner != dealer || !props.IsPoweredAttack() || cardSource == null)
         {
-            _consumed = true;
-            return Amount;
+            return 0m;
         }
-        return 0m;
+        return QianqiuShadow.IsShadowTouched(cardSource, base.Owner) ? base.Amount : 0m;
     }
 
     public override async Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
@@ -400,28 +344,19 @@ public sealed class QianqiuEmpowerPower : QianqiuPower
     }
 }
 
-/// <summary>庇护：本回合结束时恢复所受到伤害 Amount% 的生命值。</summary>
+/// <summary>庇护：本回合结束时恢复已损失生命值 Amount%（如 20% 已损失生命值）的生命值。</summary>
 public sealed class QianqiuShelterPower : QianqiuPower
 {
-    private decimal _damageTaken;
-
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
-
-    public override Task AfterDamageReceived(PlayerChoiceContext choiceContext, Creature target, DamageResult result, ValueProp props, Creature? dealer, CardModel? cardSource)
-    {
-        if (target == Owner)
-        {
-            _damageTaken += result.TotalDamage;
-        }
-        return Task.CompletedTask;
-    }
 
     public override async Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
     {
         if (side == Owner.Side)
         {
-            int heal = (int)Math.Floor(_damageTaken * Amount / 100m);
+            // 本回合结束时，恢复"已损失生命值 × Amount%"（如 20% 已损失生命值）
+            int lostHp = Owner.MaxHp - Owner.CurrentHp;
+            int heal = (int)Math.Floor(lostHp * Amount / 100m);
             if (heal > 0)
             {
                 await CreatureCmd.Heal(Owner, heal, false);
@@ -431,7 +366,7 @@ public sealed class QianqiuShelterPower : QianqiuPower
     }
 }
 
-/// <summary>回响：本回合内每打出 2 张牌恢复 Amount 点生命值。</summary>
+/// <summary>回响：本回合内每打出 2 张牌获得 Amount 点生命值上限。</summary>
 public sealed class QianqiuEchoPower : QianqiuPower
 {
     private int _cardsPlayed;
@@ -449,7 +384,7 @@ public sealed class QianqiuEchoPower : QianqiuPower
         while (_cardsPlayed >= 2)
         {
             _cardsPlayed -= 2;
-            await CreatureCmd.Heal(Owner, Amount, false);
+            await CreatureCmd.GainMaxHp(Owner, Amount);
         }
     }
 
@@ -462,35 +397,26 @@ public sealed class QianqiuEchoPower : QianqiuPower
     }
 }
 
-/// <summary>顿悟：本回合内看穿效果翻倍（对打出者有效，回合结束移除）。</summary>
+/// <summary>
+/// 顿悟：每当你的攻击使敌人的看穿因受伤而减少时，你获得（减少的层数 × Amount）点格挡。
+/// 本能力只作标记，格挡在 QianqiuPiercePower.AfterDamageReceived 中发放（那里知道减少了多少层）。
+/// 设计意图：把看穿的消耗转化为防御，而不是再放大伤害。
+/// </summary>
 public sealed class QianqiuPierceAmplifyPower : QianqiuPower
 {
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
-
-    public override decimal ModifyDamageAdditive(Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
-    {
-        if (dealer == Owner && target != null && target.HasPower<QianqiuPiercePower>())
-        {
-            // 与看穿自身提供的加成等量，达到翻倍
-            return Math.Floor(target.GetPowerAmount<QianqiuPiercePower>() * 0.5m);
-        }
-        return 0m;
-    }
-
-    public override async Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
-    {
-        if (side == Owner.Side)
-        {
-            await PowerCmd.Remove(this);
-        }
-    }
 }
 
-/// <summary>同化：绑定敌人获得格挡时，你获得等量格挡（本场战斗）。</summary>
+/// <summary>
+/// 同化（本场战斗）：绑定敌人每次获得格挡时记账；你的回合开始时（格挡清除之后）一次性发放等量格挡。
+/// 采用"回合开始后发放"而非"格挡不清"类机制：新格挡遵循正常生命周期，不会触发 Blur/壁垒式的 ShouldClearBlock。
+/// </summary>
 public sealed class QianqiuAssimilationPower : QianqiuPower
 {
     public Creature? BoundEnemy { get; set; }
+
+    private decimal _deferred; // 记账，待你的回合开始时发放
 
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
@@ -499,47 +425,59 @@ public sealed class QianqiuAssimilationPower : QianqiuPower
     {
         if (creature == BoundEnemy && amount > 0)
         {
+            _deferred += amount; // 记账：你的回合开始时统一发放等量格挡
+        }
+    }
+
+    public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
+    {
+        // 你的回合开始（格挡清除已完成）：发放记账的等量格挡
+        if (side == Owner.Side && participants.Contains(Owner) && _deferred > 0)
+        {
+            decimal amount = _deferred;
+            _deferred = 0;
             await CreatureCmd.GainBlock(Owner, amount, ValueProp.Move, null, false);
         }
     }
 }
 
-/// <summary>傀儡回响：黑爪牌被重放（傀儡个数）次；重放的攻击/防御 -30%，直接打出不受影响。</summary>
-public sealed class QianqiuPuppetEchoPower : QianqiuPower
+/// <summary>
+/// 深度观察（下回合临时敏捷）：下回合开始时获得 Amount 点敏捷，并在该回合结束时回滚移除。
+/// </summary>
+public sealed class QianqiuNextTurnDexterityUpPower : QianqiuPower
 {
+    private bool _applied;
+
     public override PowerType Type => PowerType.Buff;
     public override PowerStackType StackType => PowerStackType.Counter;
 
-    private int PuppetCount => Owner.Player.PlayerCombatState?.Pets.Count(p => p.Monster is Osty) ?? 0;
-
-    public override int ModifyCardPlayCount(CardModel card, Creature? target, int playCount)
+    public override async Task AfterSideTurnStart(CombatSide side, IReadOnlyList<Creature> participants, ICombatState combatState)
     {
-        if (card.Owner?.Creature == Owner && QianqiuShadow.IsShadowTouched(card, Owner))
+        if (side != Owner.Side || _applied)
         {
-            int n = PuppetCount;
-            if (n > 0)
-            {
-                return playCount + n;
-            }
+            return;
         }
-        return playCount;
+        // 下回合开始：给予真实敏捷（与 QianqiuReadStrengthUpPower 同款做法），回合结束时回滚
+        _applied = true;
+        await PowerCmd.Apply<DexterityPower>(new ThrowingPlayerChoiceContext(), Owner, Amount, Owner, null, silent: true);
     }
 
-    public override decimal ModifyDamageMultiplicative(Creature? target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, CardPlay? cardPlay)
+    public override async Task AfterPowerAmountChanged(PlayerChoiceContext choiceContext, PowerModel power, decimal amount, Creature? applier, CardModel? cardSource)
     {
-        if (cardSource != null && QianqiuShadow.IsShadowTouched(cardSource, Owner) && cardPlay?.PlayIndex > 0)
+        // 本回合已生效（_applied）后再合并层数（回合内又打出深度观察）时，
+        // 按增量立即补上敏捷，否则回合结束回滚会按合并后的全量扣，导致敏捷被多扣。
+        if (power == this && _applied && amount != Amount)
         {
-            return 0.6m; // 重放 -40%
+            await PowerCmd.Apply<DexterityPower>(choiceContext, Owner, amount, Owner, null, silent: true);
         }
-        return 1m;
     }
 
-    public override decimal ModifyBlockMultiplicative(Creature target, decimal block, ValueProp props, CardModel? cardSource, CardPlay? cardPlay)
+    public override async Task AfterSideTurnEnd(PlayerChoiceContext choiceContext, CombatSide side, IEnumerable<Creature> participants)
     {
-        if (cardSource != null && QianqiuShadow.IsShadowTouched(cardSource, Owner) && cardPlay?.PlayIndex > 0)
+        if (side == Owner.Side && _applied)
         {
-            return 0.6m; // 重放 -40%
+            await PowerCmd.Apply<DexterityPower>(choiceContext, Owner, -Amount, Owner, null, silent: true);
+            await PowerCmd.Remove(this);
         }
-        return 1m;
     }
 }

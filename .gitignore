@@ -1,3 +1,6 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# 构建产物与部署备份（tools\build.ps1）
+/build/

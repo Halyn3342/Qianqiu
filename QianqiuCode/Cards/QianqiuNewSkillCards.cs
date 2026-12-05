@@ -20,11 +20,11 @@ using MoeNegiMod.Qianqiu.Powers;
 
 namespace MoeNegiMod.Qianqiu.Cards;
 
-/// <summary>观察（普通技能）：1 费。获得 3 点格挡，给予所有敌人 2 层看穿（升级 5 格挡/3 层）。</summary>
+/// <summary>观察（普通技能）：1 费。获得 7 点格挡，给予所有敌人 2 层看穿（升级 10 格挡/3 层）。</summary>
 public class QianqiuObservation() : QianqiuCard(1, CardType.Skill, CardRarity.Common, TargetType.Self)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new BlockVar(3, ValueProp.Move),
+        new BlockVar(7, ValueProp.Move),
         new PowerVar<QianqiuPiercePower>("Pierce", 2m)
     ];
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<QianqiuPiercePower>()];
@@ -35,47 +35,28 @@ public class QianqiuObservation() : QianqiuCard(1, CardType.Skill, CardRarity.Co
     }
     protected override void OnUpgrade()
     {
-        DynamicVars.Block.UpgradeValueBy(2m);
+        DynamicVars.Block.UpgradeValueBy(3m); // 7 → 10
         DynamicVars["Pierce"].UpgradeValueBy(1m);
     }
 }
 
-/// <summary>流影（普通技能）：1 费。获得 2 点法力，抽 1 张牌（升级抽 2）。</summary>
-public class QianqiuFlowingShadow() : QianqiuCard(1, CardType.Skill, CardRarity.Common, TargetType.Self)
-{
-    protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new StarsVar(2),
-        new CardsVar(1)
-    ];
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-    {
-        await PlayerCmd.GainStars(DynamicVars.Stars.BaseValue, Owner);
-        await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
-    }
-    protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
-}
-
-/// <summary>闪避（普通技能）：1 费。获得 6 点格挡；若这是本回合第 1 张打出的牌，抽 1 张牌（升级后 0 费）。</summary>
+/// <summary>闪避（普通技能）：1 费。获得 8 点格挡，抽 1 张牌（升级后获得 11 点格挡，费用不变）。</summary>
 public class QianqiuDodge() : QianqiuCard(1, CardType.Skill, CardRarity.Common, TargetType.Self)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new BlockVar(6, ValueProp.Move),
+        new BlockVar(8, ValueProp.Move),
         new CardsVar(1)
     ];
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
-        int playedThisTurn = CombatManager.Instance.History.CardPlaysFinished.Count(e => e.HappenedThisTurn(CombatState) && e.CardPlay.Player == Owner);
-        if (playedThisTurn <= 1)
-        {
-            await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
-        }
+        await CardPileCmd.Draw(choiceContext, DynamicVars.Cards.BaseValue, Owner);
     }
-    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
+    protected override void OnUpgrade() => DynamicVars.Block.UpgradeValueBy(3m); // 8 → 11
 }
 
-/// <summary>虚实转换（罕见技能）：1 费。选择 1 张手牌变为随机黑爪牌，获得 1 点法力（升级 2 点）。</summary>
-public class QianqiuIllusionShift() : QianqiuCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
+/// <summary>虚实转换（罕见技能）：0 费。选择 1 张手牌变为随机黑爪牌，获得 1 点法力（升级 2 点）。</summary>
+public class QianqiuIllusionShift() : QianqiuCard(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [new StarsVar(1)];
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -97,26 +78,33 @@ public class QianqiuIllusionShift() : QianqiuCard(1, CardType.Skill, CardRarity.
     protected override void OnUpgrade() => DynamicVars.Stars.UpgradeValueBy(1m);
 }
 
-/// <summary>反击姿态（罕见技能）：1 费。获得 4 点格挡；回合结束后，你受到攻击时对攻击者造成 3 点伤害（每段，升级 4）。</summary>
+/// <summary>反击姿态（罕见技能）：1 费。获得 5 点格挡与 5 点临时荆棘（持续到你的下个回合开始，升级 8/8）。</summary>
 public class QianqiuCounterStance() : QianqiuCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new BlockVar(4, ValueProp.Move),
-        new DynamicVar("Power", 3m)
+        new BlockVar(5, ValueProp.Move),
+        new PowerVar<ThornsPower>("Thorns", 5m)
     ];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<ThornsPower>()];
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
-        await PowerCmd.Apply<QianqiuCounterStancePower>(choiceContext, Owner.Creature, DynamicVars["Power"].BaseValue, Owner.Creature, this);
+        await PowerCmd.Apply<ThornsPower>(choiceContext, Owner.Creature, DynamicVars["Thorns"].BaseValue, Owner.Creature, this);
+        await PowerCmd.Apply<QianqiuCounterStancePower>(choiceContext, Owner.Creature, DynamicVars["Thorns"].BaseValue, Owner.Creature, this);
     }
-    protected override void OnUpgrade() => DynamicVars["Power"].UpgradeValueBy(1m);
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Block.UpgradeValueBy(3m);        // 5 → 8
+        DynamicVars["Thorns"].UpgradeValueBy(3m);   // 5 → 8
+    }
 }
 
-/// <summary>瞬步（罕见技能）：1 能量 + 1 法力。抽 1 张牌，本回合内下一张牌费用 -1（升级抽 2）。</summary>
-public class QianqiuFlashStep() : QianqiuCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
+/// <summary>瞬步（罕见技能）：0 能量 + 1 法力。抽 1 张牌，本回合内下一张牌费用 -1（升级抽 2）。</summary>
+public class QianqiuFlashStep() : QianqiuCard(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
     public override int CanonicalStarCost => 1;
     protected override IEnumerable<DynamicVar> CanonicalVars => [new CardsVar(1)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<QianqiuNextCardCostDownPower>()];
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await PowerCmd.Apply<QianqiuNextCardCostDownPower>(choiceContext, Owner.Creature, 1, Owner.Creature, this);
@@ -125,65 +113,19 @@ public class QianqiuFlashStep() : QianqiuCard(1, CardType.Skill, CardRarity.Unco
     protected override void OnUpgrade() => DynamicVars.Cards.UpgradeValueBy(1m);
 }
 
-/// <summary>灵敏黑爪（罕见技能）：1 费。本回合内每打出过 1 张黑爪牌获得 2 点格挡（升级 3）。附魔黑爪也算。</summary>
-public class QianqiuAgileClaw() : QianqiuCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
-{
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Power", 2m)];
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-    {
-        // 本回合已打出的黑爪牌（含被附魔的）
-        int past = CombatManager.Instance.History.CardPlaysFinished.Count(e =>
-            e.HappenedThisTurn(CombatState) && e.CardPlay.Player == Owner
-            && QianqiuShadow.IsShadowTouched(e.CardPlay.Card, Owner.Creature));
-        await CreatureCmd.GainBlock(Owner.Creature, past * DynamicVars["Power"].BaseValue, ValueProp.Move, cardPlay, false);
-        // 之后打出的黑爪牌每张也提供格挡
-        await PowerCmd.Apply<QianqiuAgileClawPower>(choiceContext, Owner.Creature, DynamicVars["Power"].BaseValue, Owner.Creature, this);
-    }
-    protected override void OnUpgrade() => DynamicVars["Power"].UpgradeValueBy(1m);
-}
-
-/// <summary>法力灌注（普通技能）：1 费。获得 2 点法力（升级 3）。</summary>
-public class QianqiuManaInfusion() : QianqiuCard(1, CardType.Skill, CardRarity.Common, TargetType.Self)
-{
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new StarsVar(2)];
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-        => await PlayerCmd.GainStars(DynamicVars.Stars.BaseValue, Owner);
-    protected override void OnUpgrade() => DynamicVars.Stars.UpgradeValueBy(1m);
-}
-
-/// <summary>化盾（罕见技能）：1 能量 + 1 法力。选择 1 张手牌变为盾化（升级后 0 费）。</summary>
-public class QianqiuShieldify() : QianqiuCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
+/// <summary>赋能（罕见技能）：0 能量 + 1 法力。本回合你的黑爪牌伤害 +3（升级 +5）。</summary>
+public class QianqiuEmpower() : QianqiuCard(0, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
 {
     public override int CanonicalStarCost => 1;
-    protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
-    {
-        CardModel? card = (await CardSelectCmd.FromHand(
-            prefs: new CardSelectorPrefs(SelectionScreenPrompt, 1),
-            context: choiceContext, player: Owner,
-            filter: c => c.IsTransformable, source: this)).FirstOrDefault();
-        if (card == null)
-        {
-            return;
-        }
-        CardModel replacement = card.CardScope.CreateCard(ModelDb.Card<QianqiuShield>(), card.Owner);
-        await CardCmd.Transform(card, replacement);
-        QianqiuShadow.Enchant(replacement, choiceContext);
-    }
-    protected override void OnUpgrade() => EnergyCost.UpgradeBy(-1);
-}
-
-/// <summary>赋能（罕见技能）：1 能量 + 1 法力。本回合内下一张黑爪牌伤害 +5（升级 +6）。</summary>
-public class QianqiuEmpower() : QianqiuCard(1, CardType.Skill, CardRarity.Uncommon, TargetType.Self)
-{
-    public override int CanonicalStarCost => 1;
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Power", 5m)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new DynamicVar("Power", 3m)];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<QianqiuEmpowerPower>()];
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
         => await PowerCmd.Apply<QianqiuEmpowerPower>(choiceContext, Owner.Creature, DynamicVars["Power"].BaseValue, Owner.Creature, this);
-    protected override void OnUpgrade() => DynamicVars["Power"].UpgradeValueBy(1m);
+    protected override void OnUpgrade() => DynamicVars["Power"].UpgradeValueBy(2m); // 3 → 5
 }
 
-/// <summary>镜像（稀有技能）：2 能量 + 1 法力，消耗。复制手牌中的 1 张牌，本回合免费打出，复制牌将带有消耗（升级后移除消耗，费用不变）。</summary>
-public class QianqiuMirror() : QianqiuCard(2, CardType.Skill, CardRarity.Rare, TargetType.Self)
+/// <summary>镜像（稀有技能）：1 能量 + 1 法力，消耗。复制手牌中的 1 张牌，本回合免费打出，复制牌将带有消耗（升级后移除消耗，费用不变）。</summary>
+public class QianqiuMirror() : QianqiuCard(1, CardType.Skill, CardRarity.Rare, TargetType.Self)
 {
     public override int CanonicalStarCost => 1;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
@@ -204,10 +146,10 @@ public class QianqiuMirror() : QianqiuCard(2, CardType.Skill, CardRarity.Rare, T
     protected override void OnUpgrade() => RemoveKeyword(CardKeyword.Exhaust); // 费用不变，仅移除消耗
 }
 
-/// <summary>千变万化（稀有技能）：2 能量 + 2 法力。选择抽牌堆中的任意张牌变为免费的盾化（升级后 1 法力）。</summary>
+/// <summary>千变万化（稀有技能）：2 能量 + 1 法力。选择抽牌堆中的任意张牌变为免费的盾化，并抽取对应数量的牌（升级后变化的牌为盾化+）。</summary>
 public class QianqiuTransformative() : QianqiuCard(2, CardType.Skill, CardRarity.Rare, TargetType.Self)
 {
-    public override int CanonicalStarCost => 2;
+    public override int CanonicalStarCost => 1;
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         var selected = (await CardSelectCmd.FromCombatPile(
@@ -219,22 +161,35 @@ public class QianqiuTransformative() : QianqiuCard(2, CardType.Skill, CardRarity
             CardModel replacement = card.CardScope.CreateCard(ModelDb.Card<QianqiuShield>(), card.Owner);
             replacement.EnergyCost.SetThisCombat(0); // 免费
             replacement.AddKeyword(CardKeyword.Ethereal); // 虚无
+            if (IsUpgraded)
+            {
+                CardCmd.Upgrade(replacement); // 升级：盾化+
+            }
             await CardCmd.Transform(card, replacement);
             QianqiuShadow.Enchant(replacement, choiceContext);
         }
+        // 抽对应数量的牌
+        if (selected.Count > 0)
+        {
+            await CardPileCmd.Draw(choiceContext, selected.Count, Owner);
+        }
     }
-    protected override void OnUpgrade() => UpgradeStarCostBy(-1); // 2 法力 → 1 法力
+    protected override void OnUpgrade()
+    {
+        // 升级：变化的牌变为盾化+（由 OnPlay 中的 IsUpgraded 分支处理），法力费用不再降低。
+    }
 }
 
-/// <summary>共振（稀有技能）：1 能量 + 3 法力，消耗。获得 2 点力量，所有敌人失去 1 点力量（升级 3 力/敌失 2 力）。</summary>
+/// <summary>共振（稀有技能）：1 能量 + 2 法力，消耗。获得 2 点力量，所有敌人失去 1 点力量（升级 3 力/敌失 2 力）。</summary>
 public class QianqiuCoResonance() : QianqiuCard(1, CardType.Skill, CardRarity.Rare, TargetType.Self)
 {
-    public override int CanonicalStarCost => 3;
+    public override int CanonicalStarCost => 2;
     public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new PowerVar<StrengthPower>("Strength", 2m),
         new DynamicVar("EnemyLoss", 1m)
     ];
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<StrengthPower>()];
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await PowerCmd.Apply<StrengthPower>(choiceContext, Owner.Creature, DynamicVars["Strength"].BaseValue, Owner.Creature, this);

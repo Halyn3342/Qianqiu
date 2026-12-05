@@ -13,14 +13,13 @@ using System.Threading.Tasks;
 namespace MoeNegiMod.Qianqiu.Cards;
 
 /// <summary>
-/// 源流：罕见 能力牌，1 能量 + 2 法力，法力上限 +2（升级后 1 能量 + 1 法力）。
+/// 源流：罕见 能力牌，1 能量。法力上限 +2，并立即获得 2 点法力（升级后上限 +3、获得 3 点）。
 /// </summary>
 public class QianqiuFountain() : QianqiuCard(1,
     CardType.Power, CardRarity.Uncommon,
     TargetType.Self)
 {
-    // 法力费用 2（升级后 -1）
-    public override int CanonicalStarCost => 2;
+    protected override IEnumerable<DynamicVar> CanonicalVars => [new StarsVar(2)];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
         HoverTipFactory.FromPower<QianqiuFountainPower>()
@@ -31,10 +30,18 @@ public class QianqiuFountain() : QianqiuCard(1,
         // 每层 +2 法力上限（Mana.GetMaxFor 按层数计算）
         await PowerCmd.Apply<QianqiuFountainPower>(choiceContext,
             Owner.Creature, 1m, Owner.Creature, this);
+        // 升级：额外 +1 法力上限（合计 +3）
+        if (IsUpgraded)
+        {
+            await PowerCmd.Apply<QianqiuMaxManaPower>(choiceContext,
+                Owner.Creature, 1m, Owner.Creature, this);
+        }
+        // 上限提高后立即获得法力
+        await PlayerCmd.GainStars(DynamicVars.Stars.BaseValue, Owner);
     }
 
     protected override void OnUpgrade()
     {
-        UpgradeStarCostBy(-1); // 法力费用 2 → 1
+        DynamicVars.Stars.UpgradeValueBy(1m); // 立即获得的法力 2 → 3（上限 +3 由 OnPlay 中 IsUpgraded 处理）
     }
 }

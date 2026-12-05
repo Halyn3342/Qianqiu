@@ -1,18 +1,22 @@
+using System.Collections.Generic;
 using System.Threading.Tasks;
 using MegaCrit.Sts2.Core.Commands;
 using MegaCrit.Sts2.Core.Entities.Creatures;
 using MegaCrit.Sts2.Core.Entities.Relics;
 using MegaCrit.Sts2.Core.GameActions.Multiplayer;
+using MegaCrit.Sts2.Core.HoverTips;
 using MoeNegiMod.Qianqiu.Powers;
 
 namespace MoeNegiMod.Qianqiu.Relics;
 
 /// <summary>
-/// 洞察（商店/精英掉落通用遗物）：战斗开始时对随机一名敌人施加 3 层看穿。
+/// 洞察（普通，九千秋专属遗物；2026-12 由共享池移入）：战斗开始时，对所有敌人施加 3 层看穿。
 /// </summary>
-public class QianqiuInsight : QianqiuSharedRelic
+public class QianqiuInsight : QianqiuRelics
 {
     public override RelicRarity Rarity => RelicRarity.Common;
+
+    protected override IEnumerable<IHoverTip> ExtraHoverTips => [HoverTipFactory.FromPower<QianqiuPiercePower>()];
 
     public override async Task BeforeCombatStartLate()
     {
@@ -21,10 +25,6 @@ public class QianqiuInsight : QianqiuSharedRelic
         {
             return;
         }
-        Creature? enemy = Owner.RunState.Rng.CombatTargets.NextItem(enemies);
-        if (enemy != null)
-        {
-            await PowerCmd.Apply<QianqiuPiercePower>(new ThrowingPlayerChoiceContext(), enemy, 3, Owner.Creature, null);
-        }
+        await PowerCmd.Apply<QianqiuPiercePower>(new ThrowingPlayerChoiceContext(), enemies, 3, Owner.Creature, null);
     }
 }

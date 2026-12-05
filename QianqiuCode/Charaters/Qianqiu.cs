@@ -23,6 +23,8 @@ public class Qianqiu : PlaceholderCharacterModel
     public static readonly Color Color = new Color("c4278a");
 
     public override Color NameColor => Color;
+    // 地图上玩家手绘画线 / 地图 ping 的颜色（原版各角色有专属色，千机用浅粉）
+    public override Color MapDrawingColor => new Color("ffa1ef");
     public override CharacterGender Gender => CharacterGender.Feminine;
     public override int StartingHp => 70;
 

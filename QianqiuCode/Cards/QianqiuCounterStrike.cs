@@ -13,12 +13,15 @@ using MoeNegiMod.Qianqiu.Powers;
 
 namespace MoeNegiMod.Qianqiu.Cards;
 
-/// <summary>反击（罕见攻击）：1 费，造成 5 点伤害；若上回合受到过伤害则额外 +5（升级后 6 伤）。</summary>
+/// <summary>反击（罕见攻击）：1 费，造成 7 点伤害；若上回合受到过伤害则额外 +7（升级后 9 伤 + 9）。</summary>
 public class QianqiuCounterStrike() : QianqiuCard(1,
     CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
     protected override HashSet<CardTag> CanonicalTags => [CardTag.Strike];
-    protected override IEnumerable<DynamicVar> CanonicalVars => [new DamageVar(5, ValueProp.Move)];
+    protected override IEnumerable<DynamicVar> CanonicalVars => [
+        new DamageVar(7, ValueProp.Move),
+        new DynamicVar("Extra", 7m)
+    ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
@@ -29,9 +32,13 @@ public class QianqiuCounterStrike() : QianqiuCard(1,
             await PowerCmd.Apply<QianqiuLastTurnDamagedPower>(choiceContext, Owner.Creature, 0, Owner.Creature, this);
         }
         bool damagedLastTurn = Owner.Creature.GetPower<QianqiuLastTurnDamagedPower>()?.WasDamagedLastTurn == true;
-        decimal dmg = DynamicVars.Damage.BaseValue + (damagedLastTurn ? 5m : 0m);
+        decimal dmg = DynamicVars.Damage.BaseValue + (damagedLastTurn ? DynamicVars["Extra"].BaseValue : 0m);
         await DamageCmd.Attack(dmg).FromCard(this, cardPlay).Targeting(cardPlay.Target).Execute(choiceContext);
     }
 
-    protected override void OnUpgrade() => DynamicVars.Damage.UpgradeValueBy(1m);
+    protected override void OnUpgrade()
+    {
+        DynamicVars.Damage.UpgradeValueBy(2m);  // 7 → 9
+        DynamicVars["Extra"].UpgradeValueBy(2m); // 7 → 9
+    }
 }

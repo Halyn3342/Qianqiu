@@ -21,6 +21,9 @@ public class QianqiuAxe() : QianqiuCard(2,
     CardType.Attack, CardRarity.Uncommon,
     TargetType.AnyEnemy), IShadowTouched
 {
+    // 黑爪牌：消耗
+    public override IEnumerable<CardKeyword> CanonicalKeywords => [CardKeyword.Exhaust];
+
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new CalculationBaseVar(15m),
         new ExtraDamageVar(5m),

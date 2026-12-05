@@ -17,7 +17,7 @@ namespace MoeNegiMod.Qianqiu.Cards;
 
 /// <summary>
 /// 变形：选择手牌中的一张牌变化——攻击牌变为刺击，技能牌变为盾化，
-/// 状态/诅咒/能力牌随机变为刺击或盾化。升级后获得保留。
+/// 状态/诅咒/能力牌随机变为刺击或盾化。升级后变化出的牌获得强化。
 /// </summary>
 public class QianqiuTransformation() : QianqiuCard(0,
     CardType.Skill, CardRarity.Basic,
@@ -55,6 +55,11 @@ public class QianqiuTransformation() : QianqiuCard(0,
             replacement = card.CardScope.CreateCard(ModelDb.Card<QianqiuShield>(), card.Owner);
         }
 
+        // 升级后：变化出的牌直接获得强化（刺击+ / 盾化+）
+        if (IsUpgraded)
+        {
+            CardCmd.Upgrade(replacement);
+        }
         await CardCmd.Transform(card, replacement);
         // 变为黑爪牌：通知"精通"等监听（变为黑爪）。
         QianqiuShadow.Enchant(replacement, choiceContext);
@@ -62,8 +67,6 @@ public class QianqiuTransformation() : QianqiuCard(0,
 
     protected override void OnUpgrade()
     {
-        // CanonicalKeywords 只在卡创建时求值一次，升级后不会重算，
-        // 所以用 AddKeyword 在升级时动态添加"保留"。
-        AddKeyword(CardKeyword.Retain);
+        // 升级：变化出的牌获得强化（由 OnPlay 中的 IsUpgraded 分支处理）。
     }
 }

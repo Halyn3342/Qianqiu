@@ -12,13 +12,17 @@ using System.Threading.Tasks;
 
 namespace MoeNegiMod.Qianqiu.Cards;
 
-public class QianqiuRead() : QianqiuCard(1,
+/// <summary>读取（初始技能牌）：0 费 + 1 法力。本回合获得 3 点力量，获得 1 层透支（升级后力量 4，透支不变）。</summary>
+public class QianqiuRead() : QianqiuCard(0,
     CardType.Skill, CardRarity.Basic,
     TargetType.Self)
 {
+    // 法力费用 1（原版辉星机制：卡面左下角槽位显示，法力不够自动不可打）
+    public override int CanonicalStarCost => 1;
+
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new PowerVar<QianqiuReadStrengthUpPower>("StrengthUp", 3m),
-        new PowerVar<QianqiuReadStrengthDownPower>("StrengthDown", 2m)
+        new PowerVar<QianqiuReadStrengthDownPower>("StrengthDown", 1m)
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
@@ -38,6 +42,6 @@ public class QianqiuRead() : QianqiuCard(1,
 
     protected override void OnUpgrade()
     {
-        DynamicVars["StrengthDown"].UpgradeValueBy(-1m); // 透支层数 2 → 1
+        DynamicVars["StrengthUp"].UpgradeValueBy(1m); // 力量 3 → 4（透支保持 1 层）
     }
 }

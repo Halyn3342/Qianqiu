@@ -23,7 +23,7 @@ public class QianqiuRefinementStone : QianqiuSharedRelic
     public override bool TryModifyEnergyCostInCombatLate(CardModel card, decimal originalCost, out decimal modifiedCost)
     {
         modifiedCost = originalCost;
-        if (!ShouldModifyCost(card))
+        if (!ShouldModifyCost(card) || !IsEligible(card))
         {
             return false;
         }
@@ -46,8 +46,22 @@ public class QianqiuRefinementStone : QianqiuSharedRelic
         {
             return Task.CompletedTask;
         }
-        _cardsPlayedThisTurn++;
+        // 只有"耗能 ≥2"的牌才会用掉本回合的减费机会
+        if (IsEligible(cardPlay.Card))
+        {
+            _cardsPlayedThisTurn++;
+        }
         return Task.CompletedTask;
+    }
+
+    /// <summary>
+    /// 是否符合条件：非 X 费，且不计全局减费（包括本遗物）时耗能 ≥2。
+    /// 用 CostModifiers.Local 读取，判断与计数用同一个值，避免"减完费变成 1 费后又不算"的不一致。
+    /// </summary>
+    private static bool IsEligible(CardModel card)
+    {
+        return !card.EnergyCost.CostsX
+            && card.EnergyCost.GetWithModifiers(MegaCrit.Sts2.Core.Entities.Cards.CostModifiers.Local) >= 2;
     }
 
     private bool ShouldModifyCost(CardModel card)
@@ -58,7 +72,7 @@ public class QianqiuRefinementStone : QianqiuSharedRelic
         }
         if (_cardsPlayedThisTurn != 0)
         {
-            return false; // 只作用于每回合第一张牌
+            return false; // 只作用于每回合第一张耗能 ≥2 的牌
         }
         return card.Pile?.Type is PileType.Hand or PileType.Play;
     }

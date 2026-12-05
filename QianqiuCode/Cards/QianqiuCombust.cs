@@ -13,14 +13,15 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace MoeNegiMod.Qianqiu.Cards;
 
-/// <summary>爆裂（罕见攻击）：1 费，造成 6 点伤害；你每拥有 1 点法力额外造成 1 点伤害（升级后每法力 2 点）。</summary>
+/// <summary>爆裂（罕见攻击）：1 费，造成 6 点伤害；你每拥有 1 点法力额外造成 2 点伤害（升级后每法力 3 点）。</summary>
 public class QianqiuCombust() : QianqiuCard(1,
     CardType.Attack, CardRarity.Uncommon, TargetType.AnyEnemy)
 {
     protected override HashSet<CardTag> CanonicalTags => [CardTag.Strike];
     protected override IEnumerable<DynamicVar> CanonicalVars => [
+        new StarsVar(1),
         new CalculationBaseVar(6m),
-        new ExtraDamageVar(1m),
+        new ExtraDamageVar(2m),
         new CalculatedDamageVar(ValueProp.Move)
             .WithMultiplier((CardModel card, Creature? _) => card.Owner == null || card.Owner.PlayerCombatState == null ? 0 : card.Owner.PlayerCombatState.Stars)
     ];

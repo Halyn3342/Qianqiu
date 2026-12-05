@@ -13,7 +13,7 @@ namespace MoeNegiMod.Qianqiu.Relics;
 
 /// <summary>
 /// 血灵双生（欧洛巴斯之触精炼后的血灵花）：每回合获得 2 点法力，法力上限 +3，
-/// 每 5 场战斗胜利获得 4 点生命值上限。
+/// 每 3 场战斗胜利获得 4 点生命值上限。
 /// </summary>
 public class QianqiuTwin : QianqiuRelics
 {
@@ -23,7 +23,7 @@ public class QianqiuTwin : QianqiuRelics
 
     public override bool ShowCounter => true;
 
-    public override int DisplayAmount => 5 - (Victories % 5);
+    public override int DisplayAmount => 3 - (Victories % 3);
 
     [SavedProperty]
     public int Victories
@@ -56,14 +56,19 @@ public class QianqiuTwin : QianqiuRelics
         }
         else if (stars < max)
         {
-            await PlayerCmd.GainStars(DynamicVars.Stars.BaseValue, Owner); // +2
+            // 只加"最多到上限"的量，避免差 1 时 +2 溢出到上限之上。
+            int gain = Math.Min((int)DynamicVars.Stars.BaseValue, max - stars);
+            if (gain > 0)
+            {
+                await PlayerCmd.GainStars(gain, Owner);
+            }
         }
     }
 
     public override async Task AfterCombatVictory(CombatRoom room)
     {
         Victories++;
-        if (Victories % 5 == 0)
+        if (Victories % 3 == 0)
         {
             Flash();
             await CreatureCmd.GainMaxHp(Owner.Creature, 4);

@@ -13,7 +13,7 @@ using System.Threading.Tasks;
 namespace MoeNegiMod.Qianqiu.Cards;
 
 /// <summary>
-/// 影触印记：罕见 能力牌，1 费。获得 2 层印记（升级后 3 层）。
+/// 黑爪印记：罕见能力牌，1 费。获得 3 层印记（升级后 4 层）。
 /// 印记：你拥有影触附魔的牌伤害与格挡 +1/层。
 /// </summary>
 public class QianqiuShadowMark() : QianqiuCard(1,
@@ -21,7 +21,7 @@ public class QianqiuShadowMark() : QianqiuCard(1,
     TargetType.Self)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new PowerVar<QianqiuMarkPower>("Mark", 2m)
+        new PowerVar<QianqiuMarkPower>("Mark", 3m)
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
@@ -36,6 +36,6 @@ public class QianqiuShadowMark() : QianqiuCard(1,
 
     protected override void OnUpgrade()
     {
-        DynamicVars["Mark"].UpgradeValueBy(1m); // 2 → 3
+        DynamicVars["Mark"].UpgradeValueBy(1m); // 3 → 4
     }
 }

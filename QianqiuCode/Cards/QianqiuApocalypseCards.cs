@@ -56,7 +56,9 @@ public class QianqiuGameOver() : QianqiuCard(9, CardType.Skill, CardRarity.Rare,
         typeof(FocusPower),        // 集中
         typeof(RitualPower),       // 仪式
         typeof(BlurPower),         // 模糊
-        typeof(BarricadePower),    // 堡垒
+        typeof(FreeAttackPower),   // 免费攻击（层数 = 接下来免费的攻击牌数）
+        typeof(FreeSkillPower),    // 免费技能
+        typeof(FreePowerPower),    // 免费能力
     };
 
     // 基础负面效果白名单（经典基础 Debuff）

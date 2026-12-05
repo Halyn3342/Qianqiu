@@ -22,6 +22,10 @@ public static class QianqiuShadow
     public static void Enchant(CardModel card, PlayerChoiceContext context)
     {
         _enchanted.GetValue(card, _ => new object());
+        // 黑爪机制：被附魔/变化为黑爪的牌自动获得"消耗"。
+        // 注意：这是对牌实例的一次性变更（写入 LocalKeywords），不会连续重加，
+        // 因此后续被"暴雨"等效果特意 RemoveKeyword(Exhaust) 时仍能成功移除。
+        card.AddKeyword(CardKeyword.Exhaust);
         Enchanted?.Invoke(card, context);
     }
 

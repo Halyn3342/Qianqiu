@@ -10,8 +10,8 @@ namespace MoeNegiMod.Qianqiu.Api;
 /// </summary>
 public static class Mana
 {
-    /// <summary>基础法力上限 3（3/3）。</summary>
-    public const int BaseMax = 3;
+    /// <summary>基础法力上限 4（4/4）。</summary>
+    public const int BaseMax = 4;
 
     /// <summary>每张"源流"（QianqiuFountainPower 层数）额外提供的法力上限。</summary>
     public const int FountainMaxBonus = 2;
@@ -19,7 +19,10 @@ public static class Mana
     /// <summary>"血灵双生"额外提供的法力上限。</summary>
     public const int TwinMaxBonus = 3;
 
-    /// <summary>当前法力上限 = 基础 3 + 源流层数 × 2 + 黑化形态 +3（血灵双生 +3）。</summary>
+    /// <summary>"蛙蛙的头"额外提供的法力上限。</summary>
+    public const int FrogHeadMaxBonus = 2;
+
+    /// <summary>当前法力上限 = 基础 4 + 源流层数 × 2 + 黑化形态 +3（血灵双生 +3，蛙蛙的头 +2）。</summary>
     public static int GetMaxFor(Player player)
     {
         int max = BaseMax + FountainMaxBonus * (int)player.Creature.GetPowerAmount<QianqiuFountainPower>();
@@ -27,6 +30,10 @@ public static class Mana
         if (player.Relics.Any(r => r is QianqiuTwin))
         {
             max += TwinMaxBonus;
+        }
+        if (player.Relics.Any(r => r is QianqiuFrogHead))
+        {
+            max += FrogHeadMaxBonus;
         }
         return max;
     }

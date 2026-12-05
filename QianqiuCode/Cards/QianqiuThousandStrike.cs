@@ -14,7 +14,7 @@ namespace MoeNegiMod.Qianqiu.Cards;
 
 /// <summary>
 /// 千段击：稀有攻击，1 能量 + X 法力（消耗全部法力，0 法力也可打出）。
-/// 造成 12 点伤害（1 段）；你每拥有 1 点法力，额外造成 5 点伤害 1 次（多段，升级后 6）。
+/// 造成 12 点伤害（1 段）；你每拥有 1 点法力，额外造成 5 点伤害 1 次（多段，升级后 7）。
 /// </summary>
 public class QianqiuThousandStrike() : QianqiuCard(1,
     CardType.Attack, CardRarity.Rare,
@@ -27,7 +27,8 @@ public class QianqiuThousandStrike() : QianqiuCard(1,
 
     protected override IEnumerable<DynamicVar> CanonicalVars => [
         new DamageVar(12, ValueProp.Move),
-        new ExtraDamageVar(5m)
+        new ExtraDamageVar(5m),
+        new StarsVar(1)
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
@@ -50,6 +51,6 @@ public class QianqiuThousandStrike() : QianqiuCard(1,
 
     protected override void OnUpgrade()
     {
-        DynamicVars.ExtraDamage.UpgradeValueBy(1m); // 5 → 6
+        DynamicVars.ExtraDamage.UpgradeValueBy(2m); // 5 → 7
     }
 }

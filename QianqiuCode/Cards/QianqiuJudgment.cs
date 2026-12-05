@@ -13,8 +13,8 @@ using MegaCrit.Sts2.Core.ValueProps;
 
 namespace MoeNegiMod.Qianqiu.Cards;
 
-/// <summary>审判（稀有攻击）：3 费，消耗。造成 25 点伤害；若击杀敌人则返还 2 点能量（升级后 30 伤）。</summary>
-public class QianqiuJudgment() : QianqiuCard(3,
+/// <summary>审判（稀有攻击）：2 费，消耗。造成 25 点伤害；若击杀敌人则将[gold]能量[/gold]恢复到上限（升级后 30 伤）。</summary>
+public class QianqiuJudgment() : QianqiuCard(2,
     CardType.Attack, CardRarity.Rare, TargetType.AnyEnemy)
 {
     protected override HashSet<CardTag> CanonicalTags => [CardTag.Strike];
@@ -27,7 +27,8 @@ public class QianqiuJudgment() : QianqiuCard(3,
         var cmd = await DamageCmd.Attack(DynamicVars.Damage.BaseValue).FromCard(this, cardPlay).Targeting(cardPlay.Target).Execute(choiceContext);
         if (cmd.Results.SelectMany(x => x).Any(r => r.WasTargetKilled))
         {
-            await PlayerCmd.GainEnergy(2, Owner);
+            // 击杀：将能量恢复到上限
+            await PlayerCmd.SetEnergy(Owner.PlayerCombatState.MaxEnergy, Owner);
         }
     }
 

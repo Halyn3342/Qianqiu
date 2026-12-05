@@ -13,31 +13,31 @@ using System.Threading.Tasks;
 namespace MoeNegiMod.Qianqiu.Cards;
 
 /// <summary>
-/// 深度观察：2 费技能。获得 6 点格挡，给予所有敌人 5 层看穿（升级后 7 格挡、6 层看穿）。
+/// 深度观察：2 费技能。获得 12 点格挡，下回合获得 2 点临时敏捷（升级后 15 点格挡、下回合 3 点临时敏捷）。
 /// </summary>
 public class QianqiuDeepObservation() : QianqiuCard(2,
     CardType.Skill, CardRarity.Uncommon,
-    TargetType.AllEnemies)
+    TargetType.Self)
 {
     protected override IEnumerable<DynamicVar> CanonicalVars => [
-        new BlockVar(6, ValueProp.Move),
-        new PowerVar<QianqiuPiercePower>("Pierce", 5m)
+        new BlockVar(12, ValueProp.Move),
+        new PowerVar<QianqiuNextTurnDexterityUpPower>("Dexterity", 2m)
     ];
 
     protected override IEnumerable<IHoverTip> ExtraHoverTips => [
-        HoverTipFactory.FromPower<QianqiuPiercePower>()
+        HoverTipFactory.FromPower<QianqiuNextTurnDexterityUpPower>()
     ];
 
     protected override async Task OnPlay(PlayerChoiceContext choiceContext, CardPlay cardPlay)
     {
         await CreatureCmd.GainBlock(Owner.Creature, DynamicVars.Block, cardPlay);
-        await PowerCmd.Apply<QianqiuPiercePower>(choiceContext,
-            CombatState?.HittableEnemies, DynamicVars["Pierce"].BaseValue, Owner.Creature, this);
+        await PowerCmd.Apply<QianqiuNextTurnDexterityUpPower>(choiceContext,
+            Owner.Creature, DynamicVars["Dexterity"].BaseValue, Owner.Creature, this);
     }
 
     protected override void OnUpgrade()
     {
-        DynamicVars.Block.UpgradeValueBy(1m);  // 6 → 7
-        DynamicVars["Pierce"].UpgradeValueBy(1m); // 5 → 6
+        DynamicVars.Block.UpgradeValueBy(3m);  // 12 → 15
+        DynamicVars["Dexterity"].UpgradeValueBy(1m); // 2 → 3
     }
 }

@@ -18,11 +18,25 @@ public class QianqiuCardPool : CustomCardPoolModel
     public override string TextEnergyIconPath => "Charui/text_energy.png".ImagePath();
 
     /// <summary>
-    /// 游戏结束！虽在本池中，但排除出"可获得"列表：不进奖励/商店/尘封魔典，
-    /// 只能通过"启示录"直接创建获得。
+    /// 在本池中、但不进奖励/商店/尘封魔典的牌（代码保留，删掉对应行即可恢复）：
+    /// - 游戏结束！：只能通过"启示录"直接创建获得。
+    /// - 9 张化形黑爪牌：只能通过化形术、虚实转换、暴雨、捏造、早有准备等方式获得。
+    /// - 2026-12 平衡调整移出卡池的 6 张：月光、回响、强化药剂、破甲、化实、千变万化。
     /// </summary>
+    private static readonly HashSet<System.Type> ExcludedFromRewards =
+    [
+        typeof(QianqiuGameOver),
+        // 化形黑爪牌（Token 性质）
+        typeof(QianqiuCrossbow), typeof(QianqiuLance), typeof(QianqiuMusket),
+        typeof(QianqiuAxe), typeof(QianqiuOneHand), typeof(QianqiuGreatsword),
+        typeof(QianqiuBigShield), typeof(QianqiuWhip), typeof(QianqiuPuppet),
+        // 移出卡池
+        typeof(QianqiuResonance), typeof(QianqiuEcho), typeof(QianqiuFortifyPotion),
+        typeof(QianqiuArmorBreak), typeof(QianqiuSolidify), typeof(QianqiuTransformative),
+    ];
+
     protected override IEnumerable<CardModel> FilterThroughEpochs(UnlockState unlockState, IEnumerable<CardModel> cards)
-        => cards.Where(c => c is not QianqiuGameOver);
+        => cards.Where(c => !ExcludedFromRewards.Contains(c.GetType()));
 
     /* These HSV values will determine the color of your card back.
 	They are applied as a shader onto an already colored image,
