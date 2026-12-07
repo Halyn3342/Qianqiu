@@ -110,7 +110,8 @@ if (mode === "setup") {
       params: { model: "nai-diffusion-5-full", effort: "High", steps: 28, scale: 5, rescale: 0, sampler: "k_euler_ancestral", quality: "Standard", uc: "Heavy" },
     }), "new").tab.id;
     must(call("prompt.set", { tabId, scope: "base:prompt", text: (OPTS.style || STYLE) + ", " + c.scene, expectedRevision: get(tabId).tab.revision }), "prompt");
-    const neg = (OPTS.neg || NEG) + (c.char === "hand" ? NEG_HAND : c.char === "none" ? NEG_NONE : "");
+    let neg = (OPTS.neg || NEG) + (c.char === "hand" ? NEG_HAND : c.char === "none" ? NEG_NONE : "");
+    for (const t of (c.negDrop || [])) neg = neg.split(", ").filter(x => x !== t).join(", ");
     must(call("prompt.set", { tabId, scope: "base:undesired", text: neg, expectedRevision: get(tabId).tab.revision }), "neg");
     if (c.char !== "none") {
       must(call("character.add", { tabId, name: "九千秋", expectedRevision: get(tabId).tab.revision }), "char");

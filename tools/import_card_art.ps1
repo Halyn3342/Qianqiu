@@ -1,6 +1,6 @@
 ﻿<#
 .SYNOPSIS
-  导入卡图：把挑好的图居中裁成 1000x760（原版卡图规格），保存到 Qianqiu\Images\Cards\。
+  导入卡图：把挑好的图居中裁成 1000x760（原版卡图规格；先古卡为 606x852 竖版），保存到 Qianqiu\Images\Cards\。
 
 .DESCRIPTION
   输入文件夹里的图片可以用两种方式命名：
@@ -31,8 +31,8 @@ Add-Type -AssemblyName System.Drawing
 $repo = Split-Path -Parent $PSScriptRoot
 $outDir = Join-Path $repo "Qianqiu\Images\Cards"
 $mapPath = Join-Path $PSScriptRoot "card_art_names.json"
-$targetW = 1000
-$targetH = 760
+# 普通卡 1000x760；先古卡用竖版全画面卡框 606x852（同原版破击、腐化、守护者）
+$fullArt = @{ "qianqiu_retrace.png" = $true; "qianqiu_apocalypse.png" = $true }
 
 if (-not (Test-Path $InputDir)) { throw "找不到输入文件夹：$InputDir" }
 New-Item -ItemType Directory -Force $outDir | Out-Null
@@ -57,6 +57,7 @@ $skipped = @()
 $images = Get-ChildItem $InputDir -File | Where-Object { $_.Extension -match '^\.(png|jpe?g|bmp)$' }
 foreach ($img in $images) {
     $target = Resolve-CardFile $img.BaseName
+    if ($target -and $fullArt.ContainsKey($target)) { $targetW = 606; $targetH = 852 } else { $targetW = 1000; $targetH = 760 }
     if (-not $target) {
         $skipped += $img.Name
         continue

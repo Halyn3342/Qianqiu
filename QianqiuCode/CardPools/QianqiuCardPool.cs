@@ -21,7 +21,7 @@ public class QianqiuCardPool : CustomCardPoolModel
     /// 在本池中、但不进奖励/商店/尘封魔典的牌（代码保留，删掉对应行即可恢复）：
     /// - 游戏结束！：只能通过"启示录"直接创建获得。
     /// - 9 张化形黑爪牌：只能通过化形术、虚实转换、暴雨、捏造、早有准备等方式获得。
-    /// - 2026-12 平衡调整移出卡池的 6 张：月光、回响、强化药剂、破甲、化实、千变万化。
+    /// - 2026-12 平衡调整移出卡池的 6 张：月光、回响、强化药剂、破甲、化实、千变万化；以及连击。
     /// </summary>
     private static readonly HashSet<System.Type> ExcludedFromRewards =
     [
@@ -33,6 +33,8 @@ public class QianqiuCardPool : CustomCardPoolModel
         // 移出卡池
         typeof(QianqiuResonance), typeof(QianqiuEcho), typeof(QianqiuFortifyPotion),
         typeof(QianqiuArmorBreak), typeof(QianqiuSolidify), typeof(QianqiuTransformative),
+        // 2026-12-07：连击与普通卡多重刺击定位重复（只是数值差异），移出卡池
+        typeof(QianqiuComboStrike),
     ];
 
     protected override IEnumerable<CardModel> FilterThroughEpochs(UnlockState unlockState, IEnumerable<CardModel> cards)
