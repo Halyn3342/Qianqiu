@@ -70,7 +70,9 @@ public sealed class QianqiuBloomPower : QianqiuPower
         return false;
     }
 
-    public override decimal ModifyHpLostAfterOstyLate(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource)
+    // 游戏 2026-12-10 更新给这个钩子加了 timing：真实结算（CreatureCmd.Damage）传 None，
+    // 伤害预览传 Immediate / Poison。预览时只返回吸收结果，不扣真实层数。
+    public override decimal ModifyHpLostAfterOstyLate(Creature target, decimal amount, ValueProp props, Creature? dealer, CardModel? cardSource, DamagePreviewTiming timing)
     {
         if (target != Owner || amount <= 0m)
         {
@@ -81,7 +83,7 @@ public sealed class QianqiuBloomPower : QianqiuPower
         {
             // 预测/模拟（如 RandomForeseer 的结束回合血条预测）时只返回吸收结果，
             // 不改真实 Amount——否则呼唤在手牌时绽放会被反复扣减。
-            if (!IsPredictionSimulation())
+            if (timing == DamagePreviewTiming.None && !IsPredictionSimulation())
             {
                 Flash();
                 SetAmount((int)(Amount - absorbed), silent: false);

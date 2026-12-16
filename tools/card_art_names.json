@@ -100,5 +100,10 @@
   "回溯": "qianqiu_retrace.png",
   "启示录": "qianqiu_apocalypse.png",
   "刺击": "qianqiu_stab.png",
-  "盾化": "qianqiu_shield.png"
+  "盾化": "qianqiu_shield.png",
+  "化实": "qianqiu_solidify.png",
+  "千变万化": "qianqiu_transformative.png",
+  "强化药剂": "qianqiu_fortify_potion.png",
+  "月光": "qianqiu_resonance.png",
+  "回响": "qianqiu_echo.png"
 }
